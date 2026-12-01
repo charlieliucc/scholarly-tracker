@@ -1,11 +1,11 @@
 {
   "version": 1,
   "started_on": "2026-08-31",
-  "generated_at": "2026-10-31T19:38:33Z",
+  "generated_at": "2026-12-01T06:19:35Z",
   "counting_method": "all_runs_including_repeated_processing",
   "totals": {
-    "identified": 1129,
-    "recommended": 157
+    "identified": 2110,
+    "recommended": 239
   },
   "runs": {
     "local:2026-08-31T02:01:39Z": {
@@ -436,6 +436,156 @@
     "github:41235166003:1": {
       "generated_at": "2026-10-31T19:38:33Z",
       "identified": 12,
+      "recommended": 2
+    },
+    "github:41344486154:1": {
+      "generated_at": "2026-11-01T19:59:19Z",
+      "identified": 1,
+      "recommended": 0
+    },
+    "github:41544014759:1": {
+      "generated_at": "2026-11-02T23:15:45Z",
+      "identified": 5,
+      "recommended": 0
+    },
+    "github:41721169782:1": {
+      "generated_at": "2026-11-03T21:22:26Z",
+      "identified": 104,
+      "recommended": 12
+    },
+    "github:41917894909:1": {
+      "generated_at": "2026-11-04T21:38:11Z",
+      "identified": 43,
+      "recommended": 7
+    },
+    "github:42115071080:1": {
+      "generated_at": "2026-11-05T21:42:43Z",
+      "identified": 130,
+      "recommended": 5
+    },
+    "github:42294429273:1": {
+      "generated_at": "2026-11-06T21:10:01Z",
+      "identified": 18,
+      "recommended": 1
+    },
+    "github:42407704080:1": {
+      "generated_at": "2026-11-07T19:45:07Z",
+      "identified": 12,
+      "recommended": 3
+    },
+    "github:42518102851:1": {
+      "generated_at": "2026-11-08T20:03:17Z",
+      "identified": 1,
+      "recommended": 1
+    },
+    "github:42724190304:1": {
+      "generated_at": "2026-11-09T23:54:41Z",
+      "identified": 4,
+      "recommended": 1
+    },
+    "github:42906447314:1": {
+      "generated_at": "2026-11-10T21:35:07Z",
+      "identified": 14,
+      "recommended": 3
+    },
+    "github:43111301448:1": {
+      "generated_at": "2026-11-11T22:23:13Z",
+      "identified": 8,
+      "recommended": 1
+    },
+    "github:43315427411:1": {
+      "generated_at": "2026-11-12T21:58:36Z",
+      "identified": 120,
+      "recommended": 2
+    },
+    "github:43513319930:1": {
+      "generated_at": "2026-11-13T21:44:20Z",
+      "identified": 58,
+      "recommended": 8
+    },
+    "github:43636454027:1": {
+      "generated_at": "2026-11-14T20:14:50Z",
+      "identified": 14,
+      "recommended": 3
+    },
+    "github:43759359431:1": {
+      "generated_at": "2026-11-15T20:40:15Z",
+      "identified": 4,
+      "recommended": 0
+    },
+    "github:43983309827:1": {
+      "generated_at": "2026-11-16T23:55:05Z",
+      "identified": 5,
+      "recommended": 1
+    },
+    "github:44197664800:1": {
+      "generated_at": "2026-11-17T23:15:07Z",
+      "identified": 8,
+      "recommended": 1
+    },
+    "github:44414804545:1": {
+      "generated_at": "2026-11-18T22:47:13Z",
+      "identified": 29,
+      "recommended": 8
+    },
+    "github:44632237558:1": {
+      "generated_at": "2026-11-19T22:50:05Z",
+      "identified": 118,
+      "recommended": 4
+    },
+    "github:44829004188:1": {
+      "generated_at": "2026-11-20T22:26:53Z",
+      "identified": 41,
+      "recommended": 7
+    },
+    "github:44951171746:1": {
+      "generated_at": "2026-11-21T21:22:13Z",
+      "identified": 15,
+      "recommended": 1
+    },
+    "github:45071969360:1": {
+      "generated_at": "2026-11-22T21:25:09Z",
+      "identified": 2,
+      "recommended": 0
+    },
+    "github:45314209059:1": {
+      "generated_at": "2026-11-24T02:41:38Z",
+      "identified": 4,
+      "recommended": 0
+    },
+    "github:45516572552:1": {
+      "generated_at": "2026-11-25T00:14:55Z",
+      "identified": 12,
+      "recommended": 1
+    },
+    "github:45724933130:1": {
+      "generated_at": "2026-11-25T23:55:16Z",
+      "identified": 6,
+      "recommended": 2
+    },
+    "github:45915264632:1": {
+      "generated_at": "2026-11-27T00:11:35Z",
+      "identified": 130,
+      "recommended": 2
+    },
+    "github:46084695552:1": {
+      "generated_at": "2026-11-27T23:50:41Z",
+      "identified": 23,
+      "recommended": 3
+    },
+    "github:46195976215:1": {
+      "generated_at": "2026-11-28T22:18:29Z",
+      "identified": 44,
+      "recommended": 2
+    },
+    "github:46317446394:1": {
+      "generated_at": "2026-11-29T22:22:56Z",
+      "identified": 2,
+      "recommended": 1
+    },
+    "github:46589536980:1": {
+      "generated_at": "2026-12-01T06:19:35Z",
+      "identified": 6,
       "recommended": 2
     }
   }

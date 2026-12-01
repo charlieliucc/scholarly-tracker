@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-10-31T19:38:33Z",
+  "generated_at": "2026-12-01T06:19:35Z",
   "outcome": "partial",
-  "last_success_at": "2026-10-28T04:34:29Z",
+  "last_success_at": "2026-11-29T22:22:56Z",
   "window": {
     "timezone": "Asia/Shanghai",
-    "start": "2026-10-31T00:00:00+08:00",
-    "end": "2026-11-01T00:00:00+08:00"
+    "start": "2026-11-30T00:00:00+08:00",
+    "end": "2026-12-01T00:00:00+08:00"
   },
   "email": {
     "status": "ok",
@@ -14,8 +14,8 @@
       {
         "name": "INBOX",
         "status": "ok",
-        "candidates": 26,
-        "in_window": 11
+        "candidates": 15,
+        "in_window": 7
       },
       {
         "name": "[Gmail]/&V4NXPpCuTvY-",
@@ -24,29 +24,16 @@
         "in_window": 0
       }
     ],
-    "candidate_count": 26,
-    "messages_in_window": 11,
+    "candidate_count": 15,
+    "messages_in_window": 7,
     "duplicates": 0,
-    "recognized_alerts": 7,
-    "unrecognized": 0,
-    "empty_alerts": 4,
+    "recognized_alerts": 6,
+    "unrecognized": 1,
+    "empty_alerts": 0,
     "parser_errors": 0,
     "read_errors": 0,
     "failed_messages": [],
-    "empty_messages": [
-      {
-        "subject": "New OnlineFirst articles available for Journal of Teacher Education"
-      },
-      {
-        "subject": "New OnlineFirst articles available for Language Testing"
-      },
-      {
-        "subject": "New OnlineFirst articles available for Journal of Teacher Education"
-      },
-      {
-        "subject": "New OnlineFirst articles available for Language Testing"
-      }
-    ],
+    "empty_messages": [],
     "byline_restore": {
       "attempted": 0,
       "restored": 0,
@@ -56,19 +43,15 @@
   "parsers": [
     {
       "name": "Elsevier",
-      "articles": 2
-    },
-    {
-      "name": "SAGE",
-      "articles": 2
-    },
-    {
-      "name": "Taylor & Francis",
       "articles": 1
     },
     {
+      "name": "Taylor & Francis",
+      "articles": 3
+    },
+    {
       "name": "Wiley",
-      "articles": 7
+      "articles": 2
     }
   ],
   "abstracts": {
@@ -77,24 +60,24 @@
     "doi_discovered": 0,
     "unavailable": 0,
     "errors": 0,
-    "skipped_low_score": 10,
+    "skipped_low_score": 4,
     "metadata_fallback": {
-      "attempted": 12,
-      "matched": 14,
-      "abstracts_replaced": 11,
-      "errors": 2
+      "attempted": 6,
+      "matched": 6,
+      "abstracts_replaced": 2,
+      "errors": 3
     }
   },
   "counts": {
-    "fetched_this_run": 12,
-    "processed_this_run": 12,
-    "new_today": 12,
-    "items_in_window": 12,
+    "fetched_this_run": 6,
+    "processed_this_run": 6,
+    "new_today": 6,
+    "items_in_window": 6,
     "recommended_today": 2,
-    "other_today": 10,
-    "all_articles": 155
+    "other_today": 4,
+    "all_articles": 223
   },
-  "content_updated_at": "2026-10-31T19:38:33Z",
+  "content_updated_at": "2026-12-01T06:19:35Z",
   "freshness_max_age_hours": 36.0,
-  "run_url": "https://github.com/charlieliucc/scholarly-tracker/actions/runs/41235166003"
+  "run_url": "https://github.com/charlieliucc/scholarly-tracker/actions/runs/46589536980"
 }
