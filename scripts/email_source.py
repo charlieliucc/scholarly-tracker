@@ -7,6 +7,7 @@ messages are never written to disk by the tracker.
 
 from __future__ import annotations
 
+import base64
 import email
 import email.header
 import email.message
@@ -291,6 +292,11 @@ class AnchorParser(HTMLParser):
         self.skip = 0
         self.open_access_positions = []
         self.preformatted = 0
+        self.headings = []
+        self.heading_ranges = []
+        self.heading_levels = {}
+        self.list_items = []
+        self.list_start = None
 
     def handle_starttag(self, tag, attrs):
         if tag in {"head", "script", "style"}:
@@ -302,6 +308,11 @@ class AnchorParser(HTMLParser):
             for name in ("alt", "aria-label", "title")
         ):
             self.open_access_positions.append(len(self.parts))
+        if tag in {"h1", "h2", "h3", "h4"}:
+            self.heading_levels[len(self.parts)] = int(tag[1])
+            self.headings.append(len(self.parts))
+        if tag == "li":
+            self.list_start = len(self.parts)
         if tag == "pre":
             self.preformatted += 1
         if tag in self.BLOCKS:
@@ -322,6 +333,11 @@ class AnchorParser(HTMLParser):
             return
         if tag == "pre":
             self.preformatted = max(0, self.preformatted - 1)
+        if tag in {"h1", "h2", "h3", "h4"} and self.headings:
+            self.heading_ranges.append((self.headings[-1], len(self.parts)))
+        if tag == "li" and self.list_start is not None:
+            self.list_items.append((self.list_start, len(self.parts)))
+            self.list_start = None
         if tag == "a" and self.active:
             url, start = self.active
             self.anchors.append((url, clean_text("".join(self.parts[start:])), start, len(self.parts)))
@@ -361,6 +377,7 @@ class NatureAlertParser(AnchorParser):
         super().__init__()
         self.cells = []
         self.spans = []
+        self.subheadings = []
         self.active_cells = []
         self.active_spans = []
 
@@ -374,6 +391,8 @@ class NatureAlertParser(AnchorParser):
             self.active_spans.append((len(self.parts), size[1] if size else ""))
 
     def handle_endtag(self, tag):
+        if tag == "h3" and self.headings:
+            self.subheadings.append((self.headings[-1], len(self.parts)))
         if tag == "td" and self.active_cells:
             self.cells.append((self.active_cells.pop(), len(self.parts)))
         elif tag == "span" and self.active_spans:
@@ -437,7 +456,7 @@ def _open_access_prelude_start(parts: list[str], start: int, end: int, markers: 
 
 def _article(journal: str, publisher: str, title: str, url: str, authors: str, snippet: str, received: datetime, doi: str = "") -> dict[str, Any]:
     title = clean_text(title)
-    url = html.unescape(url).strip()
+    url = url.strip()  # HTMLParser already decoded href entities.
     doi = normalize_doi(doi) or normalize_doi(f"{url} {title}")
     stable = doi or url or f"{journal}|{title}"
     published, publication_text = extract_publication_date(snippet)
@@ -491,6 +510,8 @@ def _subject_journal(subject: str, publisher: str) -> str:
 
 def _publisher(subject: str, sender: str, body: str) -> str:
     sender = sender.casefold()
+    if sender == "oxfordacademicalerts@oup.com" and subject.casefold().startswith("new issue:"):
+        return OXFORD
     subject_low = subject.casefold()
     if sender == "psycalerts@info.apa.org" and subject_low.startswith("apa psycalert"):
         return "APA"
@@ -570,12 +591,12 @@ def _parse_wiley_alert(message: MailMessage, parser: WileyAlertParser, journal: 
 def _parse_nature_alert(message: MailMessage, parser: NatureAlertParser, journal: str) -> list[dict[str, Any]]:
     """Read article cards across sections, excluding roundups and promotions."""
     articles = []
-    section = ""
+    section = subsection = ""
     named_sections = any(not url and title for url, title, _, _ in parser.anchors)
     styled_cards = any(size == "18" for _, _, size in parser.spans)
     for index, (url, title, start, end) in enumerate(parser.anchors):
         if not url and title:
-            section = title
+            section, subsection = title, ""
             continue
         # Also support templates whose section labels are ordinary block text.
         previous_end = parser.anchors[index - 1][3] if index else 0
@@ -585,8 +606,15 @@ def _parse_nature_alert(message: MailMessage, parser: NatureAlertParser, journal
             r"Amendments & Corrections|Spotlight|Collections)\s*(?=\n|$)",
             "".join(parser.parts[previous_end:start]), re.I,
         )
-        if headings and not named_sections:
-            section = headings[-1]
+        if named_sections and headings and headings[-1].casefold() == "new online":
+            # Nature uses a plain span instead of h3 for this subsection.
+            subsection = "New Online"
+        elif headings and not named_sections:
+            section, subsection = headings[-1], ""
+        # An h3 applies to subsequent cards until the next h3 or section.
+        for a, b in parser.subheadings:
+            if previous_end <= a < b <= start:
+                subsection = clean_text("".join(parser.parts[a:b]))
         if (section.casefold() in {"spotlight", "collections"}
                 or not _is_usable_anchor(url, title, "Nature")
                 or re.fullmatch(r"This (?:issue|week)'s Research Highlights", title, re.I)):
@@ -617,6 +645,7 @@ def _parse_nature_alert(message: MailMessage, parser: NatureAlertParser, journal
         article["published"], article["publication_text"] = "", ""
         article["authors_text"] = authors_text
         article["section"] = section
+        article["subsection"] = subsection
         article["authors_truncated"] = truncated
         article["is_open_access"] = _has_open_access_label("".join(parser.parts[end:block_end])) or any(
             end <= position < block_end for position in parser.open_access_positions)
@@ -682,6 +711,233 @@ def _parse_cambridge_alert(message: MailMessage, parser: AnchorParser, journal: 
     return articles
 
 
+OXFORD = "Oxford University Press"
+EDUCATION_SENDERS = {
+    "newsletter@hechingerreport.org": "Hechinger",
+    "newsletters@timeshighereducationnewsletters.com": "THE",
+    "gemreport@gem-report.unesco.org": "UNESCO",
+    "eei_pubs@rand.org": "RAND",
+}
+
+
+EMAIL_IN_LINK = re.compile(r"[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+", re.I)
+
+
+def exposes_email(url: str) -> bool:
+    """Inspect a copy locally, without following or rewriting campaign redirects."""
+    pending = [url]
+    for _ in range(3):
+        nested = []
+        for value in pending:
+            for _ in range(3):
+                decoded = urllib.parse.unquote(value)
+                if decoded == value:
+                    break
+                value = decoded
+            if EMAIL_IN_LINK.search(value):
+                return True
+            tokens = set(re.findall(r"[A-Za-z0-9_+-]{8,}", value))
+            # Standard Base64 query values can also contain slashes.
+            tokens.update(re.findall(r"[?&=]([A-Za-z0-9+/]{8,})", value))
+            for token in tokens:
+                try:
+                    raw = base64.urlsafe_b64decode(token + "=" * (-len(token) % 4))
+                    nested.append(raw.decode("utf-8", errors="replace"))
+                except ValueError:
+                    pass
+            for token in re.findall(r"[A-Za-z2-7]{8,}", value):
+                try:
+                    raw = base64.b32decode(token + "=" * (-len(token) % 8), casefold=True)
+                    nested.append(raw.decode("utf-8", errors="replace"))
+                except ValueError:
+                    pass
+        pending = nested
+    return False
+
+
+def public_link(url, domain, title):
+    url = url.strip()
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme in {"http", "https"} and parsed.hostname and not exposes_email(url):
+        return url, False
+    query = urllib.parse.urlencode({"q": f"site:{domain} {title}"})
+    return f"https://www.google.com/search?{query}", True
+
+
+def oxford_articles(message, parser):
+    match = re.match(r"New issue:\s*(.+?),\s*Volume\s+([^,]+),\s*Issue\s+([^,]+)", message.subject, re.I)
+    if not match:
+        return []
+    journal, volume, issue = match.groups()
+    articles = []
+    for i, (url, title, start, end) in enumerate(parser.anchors):
+        if not title or title == journal or re.match(
+                r"^(view |manage |subscribe|unsubscribe|privacy|contact |sign |update |more alerts|oxford academic|terms |email alerts|read more)", title, re.I):
+            continue
+        host = urllib.parse.urlsplit(url).hostname
+        if host == "click.skem1.com":
+            if re.search(r"copyright ©|you are receiving this|manage your alerts|unsubscribe",
+                         "".join(parser.parts[:start]), re.I):
+                break
+            if not articles and not re.search(r"\b(?:articles|editorial|reviews|forum|research papers)\b",
+                                              "".join(parser.parts[:start]), re.I):
+                continue
+        elif host != "academic.oup.com" or "/article" not in url:
+            continue
+        stop = parser.anchors[i+1][2] if i+1 < len(parser.anchors) else len(parser.parts)
+        lines = [clean_text(x) for x in "".join(parser.parts[end:stop]).splitlines() if clean_text(x)]
+        authors = next((x for x in lines if not OPEN_ACCESS_LABEL.fullmatch(x)), "")
+        if re.match(r"^(?:copyright|©|articles$|book reviews$|forum$|you (?:are|have)|this email)", authors, re.I):
+            authors = ""
+        link, search = public_link(url, "academic.oup.com", title)
+        article = _article(journal, OXFORD, title, link, authors, "", message.received_at)
+        article.update(volume=volume, issue=issue, search_link=search,
+                       is_open_access=any(OPEN_ACCESS_LABEL.fullmatch(x) for x in lines)
+                       or any(start <= p < stop for p in parser.open_access_positions))
+        articles.append(article)
+    return articles
+
+
+def proof_points_entries(message, parser, body):
+    """Pair the column button with its heading and collect only Lit review citations."""
+    if not re.search(r"\bProof\s+Points\b", body, re.I):
+        return
+    if not message.html_body:
+        column = re.search(r"Read the column\s+(https?://\S+)", body, re.I)
+        if column:
+            yield message.subject, column[1], "Proof Points"
+        review = re.search(r"(?im)^\*+Lit review\*+\s*$", body)
+        if review:
+            citations = re.split(r"(?im)^\**(?:Become a sponsor|Donate|Is this edition|Unsubscribe)", body[review.end():], maxsplit=1)[0]
+            for title, url in re.findall(r"\*\*([^*\r\n]+)\*\*\s+(https?://\S+)", citations):
+                yield title, url, "Lit review"
+        return
+
+    # Some editions put an empty, hidden h2 immediately after Lit review.
+    headings = [(start, clean_text("".join(parser.parts[start:end])))
+                for start, end in parser.heading_ranges]
+    headings = [(start, label) for start, label in headings if label]
+    for i, (start, heading) in enumerate(headings):
+        stop = headings[i + 1][0] if i + 1 < len(headings) else len(parser.parts)
+        for url, label, pos, _ in parser.anchors:
+            if not (start <= pos < stop and url and label):
+                continue
+            if heading.casefold() == "lit review":
+                if re.match(r"become a sponsor|donate|share your thoughts|subscribe|unsubscribe|manage |click here|newsletters", label, re.I):
+                    break
+                yield label, url, "Lit review"
+            elif label.casefold() == "read the column":
+                yield heading, url, "Proof Points"
+                break
+
+
+def the_section_entries(parser):
+    """THE uses h1/h2 for news and h3/h4 for practical insights."""
+    sections = ("In focus", "Opinion", "Global higher education news",
+                "Practical insights for academics and university staff")
+    active = ""
+    level = 0
+    for i, (start, end) in enumerate(parser.heading_ranges):
+        heading = clean_text("".join(parser.parts[start:end]))
+        current = parser.heading_levels[start]
+        label, _, inline_title = heading.replace("：", ":").partition(":")
+        section = next((name for name in sections if name.casefold() == label.strip().casefold()), "")
+        if section:
+            active, level = section, current
+            title = inline_title.strip()
+        elif current <= level:
+            active = ""
+            continue
+        else:
+            title = heading
+        if not active or not title:
+            continue
+        stop = parser.heading_ranges[i + 1][0] if i + 1 < len(parser.heading_ranges) else len(parser.parts)
+        # The story link often wraps a phrase in the paragraph below the headline.
+        url = next((u for u, text, pos, _ in parser.anchors
+                    if start <= pos < stop and text and re.match(r"https?://", u, re.I)
+                    and not re.fullmatch(r"Latest news|Learn more|Privacy policy|Unsubscribe|here", text, re.I)), "")
+        if url:
+            yield title, url, active
+        if section and inline_title:
+            # A lower-level sponsored heading follows the standalone focus article.
+            active = ""
+
+
+def education_items(message, source):
+    parser = AnchorParser()
+    parser.feed(message.html_body)
+    parser.close()
+    body = "".join(parser.parts) or message.text_body
+    items = {}
+
+    def add(title, url, domain, section=""):
+        title = clean_text(title)
+        if len(title) < 8:
+            return
+        link, search = public_link(url, domain, title)
+        key = urllib.parse.urlsplit(link).path if source == "RAND" and not search else title.casefold()
+        entry = dict(source=source, title=title, url=link, search_link=search)
+        if section:
+            entry["section"] = section
+        items.setdefault(key, entry)
+
+    if source == "Hechinger":
+        for title, url, section in proof_points_entries(message, parser, body):
+            add(title, url, "hechingerreport.org", section)
+    elif source == "THE":
+        section = re.search(r"today[’']s\s+essential\s+reads", body, re.I)
+        if section:
+            offsets = [0]
+            for part in parser.parts:
+                offsets.append(offsets[-1] + len(part))
+            end = next((p for p in parser.headings if offsets[p] >= section.end()), len(parser.parts))
+            block = "".join(parser.parts[:end])[section.end():] if message.html_body else body[section.end():]
+            block = re.split(r"(?im)^\s*(?:In focus:|Opinion\b|Sponsored content|Global higher education news|Practical insights for academics|Copyright)", block)[0]
+            markers = list(re.finditer(r"(?m)^\s*\d{1,2}[.)]\s*", block))
+            base = section.end()
+            ranges = [(base + marker.end(), base + (markers[i+1].start() if i+1 < len(markers) else len(block)))
+                      for i, marker in enumerate(markers)]
+            if not ranges:
+                ranges = [(offsets[left], offsets[right]) for left, right in parser.list_items
+                          if base <= offsets[left] < base + len(block)]
+            for left, right in ranges:
+                url = next((u for u, label, pos, _ in parser.anchors if label and left <= offsets[pos] < right), "")
+                sentence = re.sub(r"https?://\S+", "", body[left:right])
+                add(sentence, url, "timeshighereducation.com", "Today’s essential reads")
+        for title, url, name in the_section_entries(parser):
+            add(title, url, "timeshighereducation.com", name)
+    elif source == "RAND":
+        for url, title, _, _ in parser.anchors:
+            if re.match(r"^/(pubs|commentary|blog|research)/", urllib.parse.urlsplit(url).path) and not re.match(
+                    r"^(free download|download|read more|view report|https?:)", title, re.I):
+                add(title, url, "rand.org")
+    elif source == "World Bank":
+        if re.search(r"welcome|confirm|subscription", message.subject, re.I):
+            return []
+        for url, title, _, _ in parser.anchors:
+            parsed = urllib.parse.urlsplit(url)
+            if parsed.hostname not in {"www.worldbank.org", "worldbank.org", "openknowledge.worldbank.org", "blogs.worldbank.org"}:
+                continue
+            if re.search(r"education|learning|schools?|teachers?|students?", title, re.I):
+                add(title, url, parsed.hostname)
+    elif source == "UNESCO":
+        for i, (start, stop) in enumerate(parser.heading_ranges):
+            title = clean_text("".join(parser.parts[start:stop]))
+            if re.match(r"^(subscribe|follow|connect|global education monitoring report$|contact)", title, re.I):
+                continue
+            end = parser.heading_ranges[i+1][0] if i+1 < len(parser.heading_ranges) else len(parser.parts)
+            links = [(url, label) for url, label, pos, _ in parser.anchors if start <= pos < end and label
+                     and not re.match(r"^(sign up|unsubscribe|facebook|twitter|linkedin|instagram|youtube)", label, re.I)]
+            if links:
+                url = next((u for u, label in links if re.match(r"read|download", label, re.I)), links[0][0])
+                add(title, url, "unesco.org")
+                for u, label in links:
+                    if u != url and re.match(r"Read the .*(chapter|edition|report)", label, re.I):
+                        add(label, u, "unesco.org")
+    return list(items.values())
+
+
 def parse_message(message: MailMessage) -> tuple[list[dict[str, Any]], str]:
     body = message.html_body or message.text_body
     publisher = _publisher(message.subject, message.sender, body)
@@ -703,7 +959,9 @@ def parse_message(message: MailMessage) -> tuple[list[dict[str, Any]], str]:
             if index and (line == "Early View" or re.match(r"Volume \d", line)):
                 journal = visible[index - 1]
                 break
-    if publisher == "APA":
+    if publisher == OXFORD:
+        articles = oxford_articles(message, parser)
+    elif publisher == "APA":
         articles = _parse_apa_alert(message, parser, journal)
     elif publisher == "Cambridge":
         articles = _parse_cambridge_alert(message, parser, journal)
@@ -711,7 +969,7 @@ def parse_message(message: MailMessage) -> tuple[list[dict[str, Any]], str]:
         articles = _parse_wiley_alert(message, parser, journal)
     elif publisher == "Nature":
         articles = _parse_nature_alert(message, parser, journal)
-    dedicated = publisher in {"APA", "Cambridge", "Nature"} or (publisher == "Wiley" and parser.items)
+    dedicated = publisher in {OXFORD, "APA", "Cambridge", "Nature"} or (publisher == "Wiley" and parser.items)
     for index, (url, title, start, end) in enumerate([] if dedicated else parser.anchors):
         if not _is_usable_anchor(url, title, publisher) or normalize_title(title) == normalize_title(journal):
             continue
@@ -771,6 +1029,12 @@ def parse_message(message: MailMessage) -> tuple[list[dict[str, Any]], str]:
                     previous[field] = article[field]
             previous["is_open_access"] = bool(previous.get("is_open_access") or article.get("is_open_access"))
             continue
+        if publisher != OXFORD and exposes_email(article["url"]):
+            doi = article.get("doi")
+            article["url"] = (f"https://doi.org/{doi}" if doi else
+                              "https://www.google.com/search?" + urllib.parse.urlencode({"q": article["title"]}))
+            article["guid"] = doi or article["url"]
+            article["search_link"] = not doi
         seen[key] = article
         unique.append(article)
     return unique, ("ok" if unique else "no_articles")
@@ -802,6 +1066,14 @@ def parse_messages(messages: Iterable[MailMessage]) -> tuple[list[dict[str, Any]
     for message in messages:
         stats["messages"] += 1
         try:
+            source = EDUCATION_SENDERS.get(message.sender.casefold())
+            if re.fullmatch(r"[^@]+@(?:[a-z0-9-]+\.)*worldbank\.org", message.sender, re.I):
+                source = "World Bank"
+            if source:
+                entries = education_items(message, source)
+                stats.setdefault("education", []).extend(entries)
+                stats["education_messages"] = stats.get("education_messages", 0) + 1
+                continue
             current, result = parse_message(message)
         except Exception as error:
             stats["errors"] += 1

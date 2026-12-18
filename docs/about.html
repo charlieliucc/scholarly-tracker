@@ -8,7 +8,7 @@
   <title>关于 · Scholarly Tracker</title>
   <link rel="icon" href="favicon.ico" type="image/x-icon">
   <link rel="stylesheet" href="assets/style.css?v=1.27-20261004">
-  <script src="assets/app.js?v=1.27-20261004" defer></script>
+  <script src="assets/app.js?v=20261213" defer></script>
 </head>
 <body data-page="about">
   <header class="site-header">
@@ -58,7 +58,7 @@
       </div>
       <ol class="customize-steps">
         <li><h3>复制项目</h3><p>登录 GitHub，打开项目仓库并点击 Fork，将项目复制到自己的账号下。</p></li>
-        <li><h3>订阅论文 Alert</h3><p>准备一个专用 Gmail 邮箱，在期刊或数据库中订阅你关注的论文 Alert。目前支持 Elsevier、SAGE、Wiley、Taylor &amp; Francis、Nature、APA PsycAlert 和 Cambridge Core 的提醒模板。</p></li>
+        <li><h3>订阅论文 Alert</h3><p>准备一个专用 Gmail 邮箱，在期刊或数据库中订阅你关注的论文 Alert。目前支持 Elsevier、SAGE、Wiley、Taylor &amp; Francis、Nature、APA PsycAlert、Cambridge Core 和 Oxford University Press 的提醒模板。</p></li>
         <li><h3>设置邮箱与筛选规则</h3><p>在仓库 Settings → Secrets and variables → Actions 中添加 <code>GMAIL_USERNAME</code> 和 <code>GMAIL_APP_PASSWORD</code>，分别填写邮箱地址和 Gmail 应用专用密码。编辑 <a href="https://github.com/charlieliucc/scholarly-tracker/blob/main/config/journals.json" target="_blank" rel="noopener noreferrer">config/journals.json</a>：在 <code>ranking.keywords</code> 中设置关键词和权重，正数提高得分、负数降低得分；用 <code>recommendations.minimum_score</code> 和 <code>recommendations.limit</code> 调整推荐门槛与数量。</p></li>
         <li><h3>启用自动运行与网页</h3><p>在自己仓库的 Actions 页面启用工作流，再到 Settings → Pages，将 Source 设为 GitHub Actions。打开 Actions → Update scholarly tracker → Run workflow，完成首次更新。之后每天北京时间 00:00 自动读取昨日邮件并更新网页，电脑和手机都可以访问。</p></li>
       </ol>

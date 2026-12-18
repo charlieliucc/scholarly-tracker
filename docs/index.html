@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="按标签权重筛选的期刊论文每日推荐。">
+  <meta name="description" content="每日推荐期刊论文、教育新闻与政策报告。">
   <meta name="theme-color" content="#fafaf8">
   <title>今日推荐 · Scholarly Tracker</title>
   <link rel="icon" href="favicon.ico" type="image/x-icon">
-  <link rel="stylesheet" href="assets/style.css?v=1.27-20261004-2">
-  <script src="assets/app.js?v=1.27-20261004-2" defer></script>
+  <link rel="stylesheet" href="assets/style.css?v=20261218">
+  <script src="assets/app.js?v=20261218" defer></script>
+  <script src="assets/education.js?v=20261218" type="module"></script>
 </head>
 <body data-page="today">
   <header class="site-header">
@@ -35,23 +36,35 @@
       <div class="stat-card"><span>本次更新</span><strong id="new-count">—</strong></div>
     </section>
 
-    <section class="content-section">
-      <div class="section-heading">
-        <div><h2>今日推荐</h2></div>
-      </div>
-      <div id="today-list" class="paper-list" aria-live="polite">
-        <div class="loading">正在读取今日论文…</div>
-      </div>
-    </section>
+    <div class="daily-layout">
+      <div class="daily-papers">
+        <section class="content-section">
+          <div class="section-heading">
+            <div><h2>今日推荐</h2></div>
+          </div>
+          <div id="today-list" class="paper-list" aria-live="polite">
+            <div class="loading">正在读取今日论文…</div>
+          </div>
+        </section>
 
-    <section class="content-section compact">
-      <div class="section-heading">
-        <div><h2>随便看看</h2></div><p>其他推荐</p>
+        <section class="content-section compact">
+          <div class="section-heading">
+            <div><h2>随便看看</h2></div><p>其他推荐</p>
+          </div>
+          <div id="other-list" class="paper-list" aria-live="polite">
+            <div class="loading">正在读取其他新论文…</div>
+          </div>
+        </section>
       </div>
-      <div id="other-list" class="paper-list" aria-live="polite">
-        <div class="loading">正在读取其他新论文…</div>
-      </div>
-    </section>
+
+      <aside class="content-section news-sidebar" aria-labelledby="education-heading">
+        <div class="section-heading">
+          <h2 id="education-heading">教育新闻政策</h2>
+          <p id="news-summary" role="status">正在读取订阅…</p>
+        </div>
+        <div id="news"></div>
+      </aside>
+    </div>
   </main>
 
   <footer class="site-footer">

@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from email.message import EmailMessage
 from pathlib import Path
 
+from scripts.update import add_history_groups, split_recommendations
 from scripts.email_source import MailMessage, parse_message, parse_messages, parse_rfc822
 
 
@@ -109,6 +110,22 @@ class WileyNatureMailTests(unittest.TestCase):
         self.assertNotIn('Katarina Zimmer', work['abstract'])
         self.assertNotIn('CRISPR and the genome', by_title)
         self.assertNotIn('Precision medicine', by_title)
+
+    def test_work_feature_has_priority_within_daily_limit(self):
+        articles = self.articles('2026-10-01_Nature-alert')
+        feature, technology = [a for a in articles if a['section'] == 'Work']
+        self.assertEqual([feature['subsection'], technology['subsection']], ['Feature', 'Technology Feature'])
+        self.assertTrue(any(a['section'] == 'Research' and a['subsection'] == 'New Online' for a in articles))
+        other = dict(feature, id='other', journal='Nature Medicine')
+        high = dict(other, id='high', score=9)
+        config = {'minimum_score': 3, 'limit': 2}
+        batch = [high, technology, feature, other]
+        self.assertEqual(split_recommendations(batch, config), ([high, feature], [other, technology]))
+        self.assertEqual(split_recommendations(batch, dict(config, limit=1))[0], [feature])
+        self.assertEqual(split_recommendations([technology, other], config)[0], [])
+        day = {'article_ids': [a['id'] for a in batch]}
+        add_history_groups({'day': day}, batch, config)
+        self.assertEqual(day['recommended_article_ids'], ['high', feature['id']])
 
     def test_nature_no_authorship_and_corrections(self):
         articles = self.articles('2026-09-17_Nature-alert')

@@ -110,15 +110,24 @@ def is_nature_article(article: dict[str, Any]) -> bool:
     return str(article.get("journal") or "").strip().casefold() == "nature"
 
 
+def is_work_feature(article: dict[str, Any]) -> bool:
+    return (is_nature_article(article)
+            and str(article.get("section")).strip().casefold() == "work"
+            and str(article.get("subsection")).strip().casefold() == "feature")
+
+
 def split_recommendations(
     articles: Iterable[dict[str, Any]], recommendation_config: dict[str, Any]
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Split one daily batch exactly as the homepage does."""
     values = list(articles)
     minimum_score = float(recommendation_config.get("minimum_score", 1))
-    recommended = [article for article in values if article.get("score", 0) >= minimum_score]
+    recommended = [article for article in values
+                   if is_work_feature(article) or article.get("score", 0) >= minimum_score]
+    # Reserve slots before applying the daily cap, without changing keyword scores.
     recommended.sort(
         key=lambda article: (
+            is_work_feature(article),
             article.get("score", 0),
             article.get("feed_timestamp") or article.get("published", ""),
         ),
@@ -1406,6 +1415,7 @@ def _trusted_article_url(url: str, publisher: str) -> bool:
         "Nature": ("nature.com", "springernature.com"),
         "APA": ("apa.org",),
         "Cambridge": ("cambridge.org",),
+        "Oxford University Press": ("academic.oup.com",),
     }.get(publisher, ())
     return any(host == domain or host.endswith("." + domain) for domain in allowed)
 
@@ -1580,6 +1590,9 @@ def _email_build(config_path: Path, output_dir: Path, now: Optional[datetime], o
             ):
                 raise RuntimeError("No mailbox folder could be read completely")
             fetched, parsed_stats = parse_messages(messages)
+            education = parsed_stats.get("education", [])
+            email_status["education_messages"] = parsed_stats.get("education_messages", 0)
+            email_status["education_items"] = len(education)
             parser_stats = parsed_stats.get("parsers", {})
             email_status.update(
                 {
@@ -1732,6 +1745,15 @@ def _email_build(config_path: Path, output_dir: Path, now: Optional[datetime], o
     write_json(output_dir / "papers.json", {"generated_at": run_at, "articles": articles})
     write_json(output_dir / "recommendations.json", {"generated_at": run_at, "date": batch_date.isoformat(), "window": status_payload["window"], "articles": recommended, "other_articles": other_articles})
     write_json(output_dir / "status.json", status_payload)
+    education_path = output_dir / "education.json"
+    previous_news = load_json(education_path, {})
+    saved = previous_news.get("items", []) if isinstance(previous_news, dict) else []
+    by_title = {}
+    for item in [*({**entry, "date": batch_date.isoformat()} for entry in education), *saved]:
+        if isinstance(item, dict) and cutoff <= item.get("date", "") <= batch_date.isoformat():
+            by_title.setdefault((item["source"], item["title"].casefold()), item)
+    write_json(education_path, {"generated_at": run_at, "date": batch_date.isoformat(),
+                               "items": sorted(by_title.values(), key=lambda x: x["date"], reverse=True)})
     if outcome in {"success", "partial", "stale"} and not offline:
         valid_ids = {str(article.get("id", "")) for article in articles}
         for day in history_days.values():

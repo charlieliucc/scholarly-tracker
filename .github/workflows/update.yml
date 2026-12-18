@@ -62,7 +62,7 @@ jobs:
           python scripts/restore_previous.py "$BASE_URL" docs/data
           if [ "$RESET" = "true" ]; then
             echo "reset_history=true: clearing archive & legacy source state, starting from empty."
-            rm -f docs/data/papers.json docs/data/status.json docs/data/history.json docs/data/recommendations.json docs/data/feed-state.json
+            rm -f docs/data/papers.json docs/data/status.json docs/data/history.json docs/data/recommendations.json docs/data/feed-state.json docs/data/education.json
           fi
 
       - name: Fetch, enrich, and rank papers

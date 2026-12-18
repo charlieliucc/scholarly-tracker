@@ -110,16 +110,34 @@ function isNatureArticle(article) {
   return String(article.journal || "").trim().toLowerCase() === "nature";
 }
 
+function isWorkFeature(article) {
+  return isNatureArticle(article) && article.section?.trim().toLowerCase() === "work"
+    && article.subsection?.trim().toLowerCase() === "feature";
+}
+
 function orderArticleGroups(recommended, other) {
-  // Apply the current journal ordering to saved batches as well.
-  const natureLast = (articles) => [
-    ...articles.filter((article) => !isNatureArticle(article)),
-    ...articles.filter(isNatureArticle),
-  ];
-  return {
-    recommended: natureLast(recommended),
-    other: natureLast(other),
-  };
+  // Keep the flat list and preserve ranking within each Nature subsection.
+  function natureLast(articles) {
+    const result = [];
+    const sections = new Map();
+    for (const article of articles) {
+      if (!isNatureArticle(article)) {
+        result.push(article);
+        continue;
+      }
+      const section = article.section || "";
+      const subsection = article.subsection || "";
+      if (!sections.has(section)) sections.set(section, new Map());
+      const groups = sections.get(section);
+      if (!groups.has(subsection)) groups.set(subsection, []);
+      groups.get(subsection).push(article);
+    }
+    for (const groups of sections.values()) {
+      for (const group of groups.values()) result.push(...group);
+    }
+    return result;
+  }
+  return { recommended: natureLast(recommended), other: natureLast(other) };
 }
 
 function hasCompleteAbstract(article) {
@@ -165,7 +183,7 @@ function articleCard(article, index) {
     meta.append(published);
   }
   const title = element("h3");
-  const articleUrl = article.url || article.doi_url;
+  const articleUrl = article.search_link && article.doi_url ? article.doi_url : article.url || article.doi_url;
   title.append(articleUrl ? externalLink(articleUrl, article.title) : document.createTextNode(article.title));
   const authorText = authorDisplayText(article);
   const authors = authorText ? element("p", "authors", authorText) : null;
@@ -202,6 +220,10 @@ function updateMeta(article) {
 function todayPaperMeta(article) {
   const meta = element("div", "today-paper-meta");
   meta.append(element("span", "journal-label", article.journal || "未知期刊"));
+  if (isNatureArticle(article) && article.section) {
+    const category = [article.section, article.subsection].filter(Boolean).join(" › ");
+    meta.append(element("span", "nature-category", category));
+  }
   const update = updateMeta(article);
   const time = element("time", "update-time", `${update.label} ${update.value}`);
   if (update.dateTime) time.dateTime = update.dateTime;
@@ -234,9 +256,9 @@ function todayArticleCard(article, index) {
   const body = element("div", "today-paper-body");
   const header = element("div", "today-paper-top");
   header.append(todayPaperMeta(article));
-  header.append(element("span", "recommendation-badge", `推荐 · ${scoreLabel(article.score)} 分`));
+  header.append(element("span", "recommendation-badge", isWorkFeature(article) ? "栏目推荐" : `推荐 · ${scoreLabel(article.score)} 分`));
   const title = element("h3");
-  const articleUrl = article.url || article.doi_url;
+  const articleUrl = article.search_link && article.doi_url ? article.doi_url : article.url || article.doi_url;
   title.append(articleUrl ? externalLink(articleUrl, article.title) : document.createTextNode(article.title));
   const tags = articleTags(article);
   body.append(header, title, todayPaperInfo(article));
@@ -260,7 +282,7 @@ function todayOtherArticleRow(article) {
   header.append(todayPaperMeta(article));
   header.append(element("span", "not-recommended", "未推荐"));
   const title = element("h3");
-  const articleUrl = article.url || article.doi_url;
+  const articleUrl = article.search_link && article.doi_url ? article.doi_url : article.url || article.doi_url;
   title.append(articleUrl ? externalLink(articleUrl, article.title) : document.createTextNode(article.title));
   const tags = articleTags(article);
   body.append(header, title, todayPaperInfo(article));
@@ -455,8 +477,9 @@ async function initHistory() {
         recommendedArticles = day.recommended_article_ids.map((id) => byId.get(String(id))).filter(Boolean);
         otherArticles = day.other_article_ids.map((id) => byId.get(String(id))).filter(Boolean);
       } else {
-        recommendedArticles = articles.filter((article) => Number(article.score || 0) >= 3)
-          .sort((a, b) => Number(b.score || 0) - Number(a.score || 0)).slice(0, 12);
+        recommendedArticles = articles.filter((article) => isWorkFeature(article) || Number(article.score || 0) >= 3)
+          .sort((a, b) => Number(isWorkFeature(b)) - Number(isWorkFeature(a))
+            || Number(b.score || 0) - Number(a.score || 0)).slice(0, 12);
         const recommendedIds = new Set(recommendedArticles.map((article) => String(article.id)));
         otherArticles = articles.filter((article) => !recommendedIds.has(String(article.id)));
       }
@@ -580,6 +603,9 @@ async function initStatus() {
     const emailHead = element("div", "feed-head");
     emailHead.append(element("span", "status-dot"), element("strong", "Gmail IMAP"));
     emailCard.append(emailHead, element("p", "", `窗口候选 ${email.candidate_count ?? 0} 封 · 有效提醒 ${email.recognized_alerts ?? 0} 封 · 邮件文章 ${counts.items_in_window ?? 0} 篇 · 未识别 ${email.unrecognized ?? 0} 封 · 无文章 ${email.empty_alerts ?? 0} 封`));
+    if (email.education_messages) {
+      emailCard.append(element("p", "", `教育新闻政策 · 收到 ${email.education_messages} 封订阅邮件 · 提取 ${email.education_items ?? 0} 条`));
+    }
     const folderText = (email.folders || []).map((folder) => `${folder.name}: ${folder.in_window ?? 0} 封`).join(" · ");
     emailCard.append(element("small", "", folderText || "没有目录统计"));
     if (email.error) emailCard.append(element("p", "", `读取错误：${email.error}`));

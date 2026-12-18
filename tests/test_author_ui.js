@@ -42,3 +42,19 @@ for (const render of renderers) {
   assert.equal(authorNodes(render({ ...base, authors: ['Jane Doe', 'John Smith'] }, 0)).length, 1);
 }
 console.log('Author UI checks passed');
+
+const feature = { ...base, journal: 'Nature', section: 'Work', subsection: 'Feature' };
+const news = { ...feature, section: 'News in Focus', subsection: 'Features' };
+const tech = { ...feature, subsection: 'Technology Feature' };
+const mixed = [feature, news, base, tech, feature];
+const groups = context.orderArticleGroups(mixed, mixed);
+for (const group of [groups.recommended, groups.other]) {
+  assert.deepEqual([...group], [base, feature, feature, tech, news]);
+}
+const card = descendants(context.todayArticleCard(feature, 0));
+assert.ok(card.some(node => node.textContent === '栏目推荐'));
+assert.ok(card.some(node => node.textContent === 'Work › Feature'));
+assert.ok(descendants(context.todayOtherArticleRow(news)).some(node => node.textContent === 'News in Focus › Features'));
+assert.equal(context.isWorkFeature(tech), false);
+assert.equal(context.isWorkFeature({ ...feature, journal: 'Nature Medicine' }), false);
+console.log('Nature category UI checks passed');

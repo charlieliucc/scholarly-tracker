@@ -8,13 +8,17 @@
 - 关于：项目缘起、实时累计统计，以及定制自己的邮箱和关键词的步骤；
 - 运行状态：邮箱目录、邮件解析器、网页摘要补全和收录数量的运行记录。
 
-当前解析器覆盖 Elsevier、SAGE、Wiley、Taylor & Francis、Nature、APA PsycAlert 和 Cambridge Core 的期刊提醒模板。SAGE 纯文本提醒支持 `Article` 和 `Manuscript`；Cambridge 按文章 DOI 提取条目并排除封面与前后附页；APA 保留以分号分隔的“姓, 名”作者格式。收录批次按邮件接收时间确定，条目另行保留实际出版日期。
+当前解析器覆盖 Elsevier、SAGE、Wiley、Taylor & Francis、Nature、APA PsycAlert、Cambridge Core 和 Oxford University Press 的期刊提醒模板。SAGE 纯文本提醒支持 `Article` 和 `Manuscript`；Cambridge 按文章 DOI 提取条目并排除封面与前后附页；APA 保留以分号分隔的“姓, 名”作者格式。收录批次按邮件接收时间确定，条目另行保留实际出版日期。
+
+Oxford 支持 oxfordacademicalerts@oup.com 的 New issue 目录，保留卷期与作者行。没有直接文章网址时提供限定 Oxford Academic 的标题检索，匹配到 DOI 后优先跳转 DOI。
+
+首页「教育新闻政策」在宽屏上位于论文列表右侧，窄屏时排在「随便看看」之后，默认展开最近有内容的一天，可按日期展开往期。新闻按收件日期独立保存到 education.json，沿用历史保留天数，不参加论文评分。The Hechinger Report 的 Proof Points 收录主专栏及 Lit review 中的研究链接，排除赞助推广、捐款和订阅管理。THE 提取 Today’s essential reads 编号列表和 In focus、Opinion、Global higher education news、Practical insights for academics and university staff 四个栏目的文章标题与链接，UNESCO GEM Report 按小标题和阅读按钮收录，RAND EEI 按报告链接去重。世界银行仅接受带教育关键词的官方内容链接，排除欢迎及确认邮件。默认保留邮件原始 HTTP(S) 链接及追踪参数。若链接明文或经过 URL、Base32、Base64 等常见解码后可读出邮箱地址，则改用 DOI 或标题检索。仅本地检查，不为此访问追踪网址。
 
 Wiley 支持 `Table of Contents Alert`、`New Articles Alert` 和 `Early View Alert`。按独立文章容器读取标题、作者、首次出版日期、卷期、页码或文章编号，排除目录入口和 `Issue Information`。开放获取标记只属于所在文章；`Free Access`、`Free to Read` 不直接视为开放获取。邮件未提供摘要或 DOI 时留空，再由现有元数据补全流程处理。
 
-Nature 收录全部文章栏目，包括 This week、News in Focus、Books & Arts、Opinion、Work、Research 和更正／撤稿条目，排除 Research Highlights 汇总入口、Spotlight 广告和 Collections 合集入口。按文章卡片分别读取标题、作者和摘要片段，保留 `section` 栏目；作者列表末尾的 `et al.` 以 `authors_truncated` 标记，不作为姓名。期刊统一为 `Nature`，邮件没有明确的文章出版日期时留空，不用邮件日期或摘要中提及的日期代替。
+Nature 收录全部文章栏目，包括 This week、News in Focus、Books & Arts、Opinion、Work、Research 和更正／撤稿条目，排除 Research Highlights 汇总入口、Spotlight 广告和 Collections 合集入口。按文章卡片分别读取标题、作者和摘要片段，保留 `section` 栏目和 `subsection` 子栏目；作者列表末尾的 `et al.` 以 `authors_truncated` 标记，不作为姓名。期刊统一为 `Nature`，邮件没有明确的文章出版日期时留空，不用邮件日期或摘要中提及的日期代替。
 
-`Nature` 文章按原有得分门槛和数量上限参与推荐，入选后排在推荐区末尾；未入选的排在其他文章区末尾。各区内其他期刊及 Nature 内部仍按原有得分和日期排序。首页与历史记录采用相同规则，不显示额外提示。此规则只匹配期刊名 `Nature`，不扩展到其他 Nature 系列期刊。
+首页和历史记录在期刊名旁显示 Nature 栏目，按栏目、子栏目连续平铺，同组内保留原有排序。Work › Feature 不受关键词门槛限制，优先占用每日推荐名额，显示“栏目推荐”。Work › Technology Feature 和其他栏目仍按得分筛选。Nature 文章在“今日推荐”和“随便看看”各自的末尾显示。此规则只匹配期刊名 `Nature`。
 
 作者展示优先使用 `authors_text` 保存的邮件作者行原文，只清理 HTML 和多余空白，保留原来的标点、连接词及 `& others`／`et al.`。解析器根据各出版社模板的作者位置或容器提取，不用姓名大小写、词典或长度来判断。邮件未提供作者时，首页和历史记录隐藏作者行，不显示“作者信息待补全”，也不通过元数据 API 填入作者。旧数据缺少这个字段时，正常在线更新会额外以只读 IMAP 重读保留窗口内的历史提醒，仅恢复已收录文章的作者行并纠正混入作者的邮件摘要；保留论文 ID、收录日期和时间，不计作新邮件或新增论文。成功恢复的记录不会重复重读。
 
