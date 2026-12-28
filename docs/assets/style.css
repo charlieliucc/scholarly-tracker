@@ -440,7 +440,7 @@ body[data-page="about"] a:focus-visible { outline: 2px solid var(--green); outli
   body[data-page="today"] .news-sidebar { padding-bottom: 40px; }
 }
 @media (min-width: 1024px) {
-  body[data-page="today"] :is(.site-header, main, footer) { width: min(1240px, calc(100% - 80px)); }
+  body[data-page] :is(.site-header, main, footer) { width: min(1240px, calc(100% - 80px)); }
   .daily-layout { grid-template-columns: minmax(0, 1fr) clamp(320px, 29vw, 380px); gap: clamp(36px, 4vw, 64px); }
 
   .news-sidebar { padding-bottom: 40px; }

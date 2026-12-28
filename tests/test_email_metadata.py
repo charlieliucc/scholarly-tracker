@@ -172,6 +172,27 @@ class NewPublisherAlertTests(unittest.TestCase):
         self.assertTrue(all(a['journal'] == 'Journal of Personality and Social Psychology' for a in articles))
         self.assertTrue(all(a['abstract'] == '' for a in articles))
 
+    def test_cambridge_newly_published_article(self):
+        raw = b"""From: Cambridge University Press <academic@updates.cambridge.org>
+Subject: Newly published article(s) for Language Teaching available on Cambridge Core
+Content-Type: text/html; charset=utf-8
+
+<p>New article(s) available</p>
+<a href="https://click.updates.cambridge.org/?qs=article">What role do teachers need to play in generative AI-supported task-based language teaching?</a>
+<img alt="Open Access">
+<div>Martin East<br><a href="https://click.updates.cambridge.org/?qs=journal">Language Teaching</a>
+<br>doi: 10.1017/S0261444826101657, 12 pages.
+<br>Published Online on 21 December 2026</div>"""
+        articles, result = parse_message(parse_rfc822(raw, 'INBOX', self.RECEIVED, 'cambridge'))
+        self.assertEqual(result, 'ok')
+        self.assertEqual(len(articles), 1)
+        article = articles[0]
+        self.assertEqual(article['journal'], 'Language Teaching')
+        self.assertEqual(article['authors'], ['Martin East'])
+        self.assertEqual(article['doi'], '10.1017/s0261444826101657')
+        self.assertEqual(article['published'], '2026-12-21')
+        self.assertTrue(article['is_open_access'])
+
     def test_cambridge_doi_oa_and_citation_links(self):
         articles, result = parse_message(self.message('cambridge'))
         self.assertEqual(result, 'ok')

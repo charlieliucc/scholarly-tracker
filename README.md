@@ -8,7 +8,7 @@
 - 关于：项目缘起、实时累计统计，以及定制自己的邮箱和关键词的步骤；
 - 运行状态：邮箱目录、邮件解析器、网页摘要补全和收录数量的运行记录。
 
-当前解析器覆盖 Elsevier、SAGE、Wiley、Taylor & Francis、Nature、APA PsycAlert、Cambridge Core 和 Oxford University Press 的期刊提醒模板。SAGE 纯文本提醒支持 `Article` 和 `Manuscript`；Cambridge 按文章 DOI 提取条目并排除封面与前后附页；APA 保留以分号分隔的“姓, 名”作者格式。收录批次按邮件接收时间确定，条目另行保留实际出版日期。
+当前解析器覆盖 Elsevier、SAGE、Wiley、Taylor & Francis、Nature、APA PsycAlert、Cambridge Core 和 Oxford University Press 的期刊提醒模板。SAGE 纯文本提醒支持 `Article` 和 `Manuscript`；Cambridge 支持整期提醒和新发表文章提醒（academic@updates.cambridge.org），按文章 DOI 提取条目并排除封面与前后附页；APA 保留以分号分隔的“姓, 名”作者格式。收录批次按邮件接收时间确定，条目另行保留实际出版日期。
 
 Oxford 支持 oxfordacademicalerts@oup.com 的 New issue 目录，保留卷期与作者行。没有直接文章网址时提供限定 Oxford Academic 的标题检索，匹配到 DOI 后优先跳转 DOI。
 
@@ -75,7 +75,7 @@ python3 -m http.server 8000 --directory docs
 
 ## 数据策略
 
-- 所有页面的页脚显示 `© Charlieliucc`、运行起始日期（2026-08-31）、按北京时间自动计算的已运行天数，以及累计识别和推荐篇次；附版本号 `v1.27-20261004`、运行状态入口及独立的 GitHub 主页链接。
+- 所有页面的页脚显示 `© Charlieliucc`、运行起始日期（2026-08-31）、按北京时间自动计算的已运行天数，以及累计识别和推荐篇次；附版本号及更新日期 `v1.28 · 更新于 2026-12-28`、运行状态入口及独立的 GitHub 主页链接。
 - 累计统计保存在 `docs/data/site-stats.json`，以全部运行记录为口径，包含同一天重跑；一次运行里的 `items_in_window` 计入识别，`recommended_today` 计入推荐。它不代表按 DOI 去重的文献总篇数。初始基线由 Actions #2–#53 的 52 份状态日志和 8 月 31 日的本地首次运行汇总：识别 421 篇次、推荐 92 篇次，统计截止 2026-10-03 04:15（北京时间）。#1 初始化失败，无文献统计。
 - 每次正常或部分成功的在线构建自动更新累计统计；同一 Actions 运行及尝试的统计写入可重复执行，重跑产生的新尝试另计一次。离线构建和邮箱读取失败不累加。累计记录随部署数据恢复，不随最近 7 天的论文档案清理或 `reset_history` 删除。
 - 摘要按 `邮件文章块 → Crossref → OpenAlex → 可信论文页 <head>` 回退；只有高匹配文章才访问网页，元数据 API 可补齐其他文章。只用更长的摘要替换缺失或截断摘要。

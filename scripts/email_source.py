@@ -492,7 +492,7 @@ def _subject_journal(subject: str, publisher: str) -> str:
         match = re.match(r"APA PsycAlert\s*[-–—:]\s*(.+)$", subject, re.I)
         return match.group(1).strip() if match else ""
     if publisher == "Cambridge":
-        match = re.match(r"New (?:Issue|Articles?|content) (?:of|for|in)\s+(.+?)\s+available on Cambridge Core$", subject, re.I)
+        match = re.match(r"(?:New (?:Issue|Articles?|content)|Newly published article(?:s|\(s\))?) (?:of|for|in)\s+(.+?)\s+available on Cambridge Core$", subject, re.I)
         return match.group(1).strip() if match else ""
     if publisher == "Elsevier":
         return re.split(r"\s*:\s*(?:Alert|Volume)\b", subject, maxsplit=1, flags=re.IGNORECASE)[0].strip()
@@ -515,8 +515,7 @@ def _publisher(subject: str, sender: str, body: str) -> str:
     subject_low = subject.casefold()
     if sender == "psycalerts@info.apa.org" and subject_low.startswith("apa psycalert"):
         return "APA"
-    if sender.endswith(("@updates.cambridge.org", "@cambridge.org")) and re.match(
-            r"new (?:issue|articles?|content) (?:of|for|in) .+ available on cambridge core$", subject_low):
+    if sender.endswith(("@updates.cambridge.org", "@cambridge.org")) and _subject_journal(subject, "Cambridge"):
         return "Cambridge"
     if "sciencedirect@notification.elsevier.com" in sender and ("alert" in subject_low or "volume" in subject_low):
         return "Elsevier"
@@ -682,11 +681,13 @@ def _parse_apa_alert(message: MailMessage, parser: AnchorParser, journal: str) -
 
 def _parse_cambridge_alert(message: MailMessage, parser: AnchorParser, journal: str) -> list[dict[str, Any]]:
     def citation(title: str) -> bool:
-        return title.casefold().startswith(journal.casefold() + ",") and bool(re.search(r"\bVolume\s+\d+", title, re.I))
+        return normalize_title(title) == normalize_title(journal) or (
+            title.casefold().startswith(journal.casefold() + ",") and bool(re.search(r"\bVolume\s+\d+", title, re.I))
+        )
 
     candidates = [anchor for anchor in parser.anchors
                   if _is_usable_anchor(anchor[0], anchor[1], "Cambridge")
-                  and normalize_title(anchor[1]) != normalize_title(journal) and not citation(anchor[1])]
+                  and not citation(anchor[1])]
     articles = []
     for index, (url, title, start, end) in enumerate(candidates):
         block_end = candidates[index + 1][2] if index + 1 < len(candidates) else len(parser.parts)
